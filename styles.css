@@ -1,0 +1,586 @@
+/* ============================================
+   SHARED STYLES FOR ALL PAGES
+   ============================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary: #1a3a52;
+    --secondary: #2c5f7e;
+    --accent: #d4af37;
+    --light: #f8f9fa;
+    --text: #2d3748;
+    --border: #e2e8f0;
+}
+
+body {
+    font-family: 'Work Sans', sans-serif;
+    color: var(--text);
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+/* ============================================
+   HEADER
+   ============================================ */
+header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.3;
+}
+
+h1 {
+    font-family: 'Spectral', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    position: relative;
+    z-index: 1;
+}
+
+.subtitle {
+    font-size: 1rem;
+    opacity: 0.95;
+    font-weight: 300;
+    position: relative;
+    z-index: 1;
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+nav {
+    background: white;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+nav ul {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+nav li {
+    margin: 0;
+}
+
+nav a {
+    display: block;
+    padding: 1rem 1.5rem;
+    text-decoration: none;
+    font-family: 'Work Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text);
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+nav a:hover {
+    color: var(--secondary);
+    background: rgba(44, 95, 126, 0.05);
+}
+
+nav a.active {
+    color: var(--secondary);
+}
+
+nav a.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 1.5rem;
+    right: 1.5rem;
+    height: 3px;
+    background: var(--accent);
+}
+
+/* ============================================
+   CONTAINER
+   ============================================ */
+.container {
+    max-width: 95%;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    min-height: calc(100vh - 300px);
+}
+
+/* ============================================
+   CARDS
+   ============================================ */
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+}
+
+.card h2 {
+    font-family: 'Spectral', serif;
+    color: var(--primary);
+    margin-bottom: 1.5rem;
+    font-size: 1.8rem;
+    font-weight: 600;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--accent);
+}
+
+/* ============================================
+   STATS CARDS
+   ============================================ */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    font-family: 'Spectral', serif;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    margin-top: 0.5rem;
+}
+
+/* ============================================
+   SEARCH & FILTERS
+   ============================================ */
+.search-filter {
+    margin-bottom: 1.5rem;
+}
+
+.search-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: 'Work Sans', sans-serif;
+    transition: border-color 0.3s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--secondary);
+}
+
+.filters {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    flex: 1;
+    min-width: 200px;
+}
+
+.filter-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--primary);
+}
+
+.filter-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Work Sans', sans-serif;
+    font-size: 0.95rem;
+}
+
+/* ============================================
+   TABLES
+   ============================================ */
+.table-container {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 600px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    position: relative;
+}
+
+.table-container::-webkit-scrollbar {
+    height: 12px;
+    width: 12px;
+}
+
+.table-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 8px;
+}
+
+.table-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 8px;
+}
+
+.table-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+th {
+    background: var(--primary);
+    color: white;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    white-space: nowrap;
+}
+
+td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    white-space: normal;       /* ← Allow text wrapping */
+    word-wrap: break-word;     /* ← Break long words */
+    max-width: 300px;          /* ← Default max width */
+    vertical-align: top;       /* ← Align to top for readability */
+}
+
+/* Specific column width restrictions */
+td:nth-child(1) {  /* Dataset name */
+    max-width: 200px;
+    min-width: 150px;
+    font-weight: 600;
+}
+
+td:nth-child(2),   /* Year */
+td:nth-child(7),   /* Public CTs */
+td:nth-child(8),   /* Private CTs */
+td:nth-child(9) {  /* Total CTs */
+    max-width: 80px;
+    min-width: 60px;
+    white-space: nowrap;
+}
+
+td:nth-child(4),   /* Data Link */
+td:nth-child(5) {  /* Paper Link */
+    max-width: 100px;
+    min-width: 80px;
+    text-align: center;
+}
+
+td:nth-child(15),  /* Dataset source */
+td:nth-child(18),  /* Volume size */
+td:nth-child(19),  /* Clinical status */
+td:nth-child(27),  /* Labels for segmentation */
+td:nth-child(28),  /* Inclusion criteria */
+td:nth-child(32),  /* Labeling how */
+td:nth-child(33) { /* Segmentation how */
+    max-width: 250px;
+    min-width: 200px;
+    line-height: 1.4;
+}
+
+td:nth-child(10),  /* Status of cases */
+td:nth-child(25) { /* Annotated organs */
+    max-width: 200px;
+    min-width: 150px;
+}
+
+tr:hover {
+    background: #f8f9fa;
+}
+
+.total-row {
+    background: #fff8dc !important;
+    font-weight: 600;
+    border-top: 3px solid var(--accent);
+    position: sticky;
+    bottom: 0;
+}
+
+.total-row td {
+    font-weight: 600;
+    color: var(--primary);
+    background: #fff8dc;
+}
+
+/* ============================================
+   LINKS & BADGES
+   ============================================ */
+.paper-link {
+    color: var(--secondary);
+    text-decoration: none;
+    font-weight: 500;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    display: inline-block;
+    transition: all 0.3s ease;
+}
+
+.paper-link:hover {
+    text-decoration: underline;
+    color: var(--accent);
+    background: rgba(212, 175, 55, 0.1);
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.badge-yes {
+    background: #d4edda;
+    color: #155724;
+}
+
+.badge-no {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.badge-partial {
+    background: #fff3cd;
+    color: #856404;
+}
+
+/* ============================================
+   CHARTS
+   ============================================ */
+.chart-container {
+    position: relative;
+    height: 400px;
+    margin: 2rem 0;
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+footer {
+    text-align: center;
+    padding: 2rem;
+    background: white;
+    margin-top: 3rem;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+}
+
+/* Compact view for datasets table */
+table.compact-view td {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+}
+
+table.compact-view td:nth-child(15),
+table.compact-view td:nth-child(18),
+table.compact-view td:nth-child(19),
+table.compact-view td:nth-child(27),
+table.compact-view td:nth-child(28),
+table.compact-view td:nth-child(32),
+table.compact-view td:nth-child(33) {
+    max-width: 150px;
+    font-size: 0.75rem;
+}
+
+/* ============================================
+   ORGAN TILES (for organs.html)
+   ============================================ */
+.organs-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.organ-tile {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+    border: 2px solid var(--border);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.organ-tile:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 25px rgba(0,0,0,0.12);
+    border-color: var(--accent);
+}
+
+.organ-tile h3 {
+    font-family: 'Spectral', serif;
+    color: var(--primary);
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--accent);
+}
+
+.organ-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.organ-stat {
+    text-align: center;
+    padding: 0.75rem;
+    background: var(--light);
+    border-radius: 8px;
+}
+
+.organ-stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--secondary);
+    font-family: 'Spectral', serif;
+}
+
+.organ-stat-label {
+    font-size: 0.75rem;
+    color: #666;
+    margin-top: 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.organ-abnormality {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #fff8f0;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+}
+
+.organ-abnormality-label {
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.organ-abnormality-text {
+    color: #555;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.dataset-name {
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 6px;
+    text-align: center;
+}
+
+.no-data {
+    color: #999;
+    font-style: italic;
+}
+
+.organs-grid-toggle {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    justify-content: flex-end;
+}
+
+.view-toggle-btn {
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--primary);
+    background: white;
+    color: var(--primary);
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.view-toggle-btn:hover {
+    background: var(--primary);
+    color: white;
+}
+
+.view-toggle-btn.active {
+    background: var(--primary);
+    color: white;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 1.5rem;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    nav a {
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+    }
+    
+    .container {
+        padding: 1rem;
+    }
+}

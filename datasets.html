@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dataset Features - Abdomen CT Review</title>
+    <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;600;700&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* ── Table wrapper: horizontal + vertical scroll ── */
+        #tableContainer {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: 72vh;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        #datasetsTable {
+            table-layout: fixed;   /* honour explicit widths, no browser guessing */
+            width: max-content;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        /* ── Sticky header ── */
+        #datasetsTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            padding: 0.6rem 0.5rem;
+            text-align: left;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.3;
+            border-right: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* ── All data cells: wrap text, no overflow ── */
+        #datasetsTable td {
+            padding: 0.5rem 0.6rem;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid #f0f0f0;
+            vertical-align: top;
+            white-space: pre-wrap;      /* respect \n and wrap long lines */
+            word-break: break-word;
+            line-height: 1.4;
+            overflow: hidden;
+        }
+
+        /* ── Column widths (px) ── */
+        .col-dataset       { width: 170px; min-width: 170px; font-weight: 600; color: var(--primary); }
+        .col-year          { width: 55px;  min-width: 55px;  text-align: center; }
+        .col-journal       { width: 160px; min-width: 160px; }
+        .col-link          { width: 70px;  min-width: 70px;  text-align: center; }
+        .col-citation      { width: 75px;  min-width: 75px;  text-align: center; }
+        .col-cts-num       { width: 80px;  min-width: 80px;  text-align: center; }
+        .col-status        { width: 90px;  min-width: 90px;  }
+        .col-new-pct       { width: 75px;  min-width: 75px;  text-align: center; }
+        .col-source        { width: 130px; min-width: 130px; }
+        .col-location      { width: 130px; min-width: 130px; }
+        .col-slices        { width: 90px;  min-width: 90px;  }
+        .col-vol           { width: 110px; min-width: 110px; }
+        .col-clinical      { width: 160px; min-width: 160px; }
+        .col-phases        { width: 140px; min-width: 140px; }
+        .col-device        { width: 140px; min-width: 140px; }
+        .col-classes       { width: 65px;  min-width: 65px;  text-align: center; }
+        .col-demog         { width: 130px; min-width: 130px; }
+        .col-anomaly       { width: 70px;  min-width: 70px;  text-align: center; }
+        .col-organs        { width: 160px; min-width: 160px; }
+        .col-seg-slices    { width: 90px;  min-width: 90px;  }
+        .col-labels        { width: 200px; min-width: 200px; }
+        .col-inclusion     { width: 200px; min-width: 200px; }
+        .col-centers       { width: 70px;  min-width: 70px;  text-align: center; }
+        .col-gathered      { width: 150px; min-width: 150px; }
+        .col-country       { width: 130px; min-width: 130px; }
+        .col-labeling      { width: 200px; min-width: 200px; }
+        .col-segmentation  { width: 200px; min-width: 200px; }
+        .col-annot-method  { width: 110px; min-width: 110px; }
+        .col-licence       { width: 120px; min-width: 120px; }
+
+        /* ── Row styling ── */
+        #datasetsTable tbody tr:hover td { background: #f0f5fa; }
+        #datasetsTable tbody tr:nth-child(even) td { background: #fafbfc; }
+        #datasetsTable tbody tr:nth-child(even):hover td { background: #f0f5fa; }
+
+        /* ── Total row ── */
+        .total-row td {
+            background: #fff8dc !important;
+            font-weight: 700;
+            color: var(--primary);
+            border-top: 3px solid var(--accent);
+            position: sticky;
+            bottom: 0;
+            z-index: 5;
+        }
+
+        /* ── Long-text cell scroll (optional readable mode) ── */
+        .cell-scroll {
+            max-height: 120px;
+            overflow-y: auto;
+            display: block;
+        }
+
+        /* ── Compact mode ── */
+        #datasetsTable.compact td {
+            padding: 0.3rem 0.4rem;
+            font-size: 0.76rem;
+            line-height: 1.25;
+        }
+        #datasetsTable.compact .cell-scroll { max-height: 70px; }
+
+        /* ── Boolean badge ── */
+        .bool-yes { background:#d4edda; color:#155724; padding:0.15rem 0.4rem; border-radius:10px; font-size:0.75rem; font-weight:600; }
+        .bool-no  { background:#f8d7da; color:#721c24; padding:0.15rem 0.4rem; border-radius:10px; font-size:0.75rem; font-weight:600; }
+
+        /* ── Controls row ── */
+        .table-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .table-controls .search-input { flex: 1; min-width: 200px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Dataset Features</h1>
+        <p class="subtitle">Detailed information about all datasets</p>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="datasets.html" class="active">Dataset Features</a></li>
+            <li><a href="organs.html">Organ Analysis</a></li>
+            <li><a href="bias.html">Bias Evaluation</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <h2>All Datasets</h2>
+
+            <div class="table-controls">
+                <input type="text" class="search-input" id="searchInput"
+                       placeholder="Search datasets by name, year, organs, country…">
+                <button class="view-toggle-btn active" id="normalBtn" onclick="setView('normal')">📖 Readable</button>
+                <button class="view-toggle-btn" id="compactBtn"  onclick="setView('compact')">📊 Compact</button>
+                <span id="rowCount" style="font-size:0.85rem;color:#666;white-space:nowrap;"></span>
+            </div>
+
+            <div id="tableContainer">
+                <table id="datasetsTable">
+                    <thead><tr id="tableHeader"></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Abdomen CT Studies Review — Dataset Visualization</p>
+    </footer>
+
+    <script>
+    // ──────────────────────────────────────────────
+    // Column configuration: key → { label, cssClass, longText }
+    // ──────────────────────────────────────────────
+    const COL_CONFIG = {
+        'dataset':                      { label: 'Dataset',            cls: 'col-dataset' },
+        'year of publication':          { label: 'Year',               cls: 'col-year' },
+        'journal/challenge':            { label: 'Journal / Challenge', cls: 'col-journal' },
+        'Data Link':                    { label: 'Data',               cls: 'col-link' },
+        'Paper Link':                   { label: 'Paper',              cls: 'col-link' },
+        'citation':                     { label: 'Citations',          cls: 'col-citation' },
+        'number of public CT studies':  { label: 'Public CTs',         cls: 'col-cts-num' },
+        'number of private CT studies': { label: 'Private CTs',        cls: 'col-cts-num' },
+        'number of CT studies':         { label: 'Total CTs',          cls: 'col-cts-num' },
+        'Satus of Cases':               { label: 'Case Status',        cls: 'col-status' },
+        '# of new CTs (public)':        { label: 'New CTs (pub)',      cls: 'col-cts-num' },
+        '# of new CTs (private)':       { label: 'New CTs (priv)',     cls: 'col-cts-num' },
+        '# of new CTs (total)':         { label: 'New CTs (total)',    cls: 'col-cts-num' },
+        'new cases percent(%)':         { label: 'New %',              cls: 'col-new-pct' },
+        'dataset source of data':       { label: 'Data Source',        cls: 'col-source' },
+        'CT Study Location':            { label: 'CT Location',        cls: 'col-location' },
+        'number of slices in CT study (average)': { label: 'Avg Slices', cls: 'col-slices', long: true },
+        'volume size':                  { label: 'Volume Size',        cls: 'col-vol',     long: true },
+        'clinical status':              { label: 'Clinical Status',    cls: 'col-clinical', long: true },
+        'CT scan phases':               { label: 'CT Phases',          cls: 'col-phases',  long: true },
+        'CT scan device name (or detector)': { label: 'CT Device',     cls: 'col-device',  long: true },
+        '# of classes':                 { label: '# Classes',          cls: 'col-classes' },
+        'subjects age range and gender':{ label: 'Age / Gender',       cls: 'col-demog',   long: true },
+        'anomaly label \n(cancer, tumor, enlarge,..)': { label: 'Anomaly', cls: 'col-anomaly' },
+        'Annotated Organ Name':         { label: 'Annotated Organs',   cls: 'col-organs',  long: true },
+        'Number of segmented slices':   { label: 'Seg. Slices',        cls: 'col-seg-slices' },
+        'Labels for image/segmentation \n(what are the labels for CT scans. e.g: lebeled liver cancer or segmented liver cancer)':
+                                        { label: 'Seg. Labels',        cls: 'col-labels',  long: true },
+        'Inclusion criteria \n(how they found CT scans. e.g. before kidney donation, pancreatic cancer patients)':
+                                        { label: 'Inclusion Criteria', cls: 'col-inclusion', long: true },
+        '# of centers':                 { label: '# Centers',          cls: 'col-centers' },
+        'where the data gathered':      { label: 'Data Location',      cls: 'col-gathered', long: true },
+        'Country of centers':           { label: 'Country',            cls: 'col-country' },
+        'Who & How they did labeling\n(how they find these labeles. e.g. hospital information system (disease coding), clinican vavlidated, pathology confirmed)':
+                                        { label: 'Labeling Method',    cls: 'col-labeling',     long: true },
+        'Who & How they did segmentation\n(who and how they segmented these images. Was there any doubel check or reportof inter-segmenter variability?)':
+                                        { label: 'Segmentation Method',cls: 'col-segmentation', long: true },
+        'annotation method':            { label: 'Annotation Method',  cls: 'col-annot-method' },
+        'Licence':                      { label: 'Licence',            cls: 'col-licence' },
+    };
+
+    let allData = [];
+    let columns = [];
+
+    fetch('data.json')
+        .then(r => r.json())
+        .then(data => {
+            allData  = data.datasets || [];
+            const total = data.total  || {};
+            columns  = data.columns?.datasets || Object.keys(allData[0] || {});
+            renderTable(allData);
+            addTotalRow(total);
+            updateCount(allData.length);
+        })
+        .catch(e => console.error('Error loading data:', e));
+
+    // ── Render ────────────────────────────────────
+    function renderTable(rows) {
+        const header = document.getElementById('tableHeader');
+        const tbody  = document.getElementById('tableBody');
+
+        // Headers
+        header.innerHTML = columns.map(col => {
+            const cfg = COL_CONFIG[col] || {};
+            return `<th class="${cfg.cls || ''}">${cfg.label || col}</th>`;
+        }).join('');
+
+        // Rows
+        tbody.innerHTML = rows.map(row =>
+            '<tr>' + columns.map(col => {
+                const cfg = COL_CONFIG[col] || {};
+                const cell = formatCell(row[col], col, row, cfg.long);
+                return `<td class="${cfg.cls || ''}">${cell}</td>`;
+            }).join('') + '</tr>'
+        ).join('');
+    }
+
+    function addTotalRow(total) {
+        const tbody = document.getElementById('tableBody');
+        const html = '<tr class="total-row">' + columns.map(col => {
+            if (col === 'dataset') return '<td><strong>TOTAL</strong></td>';
+            const cfg = COL_CONFIG[col] || {};
+            return `<td class="${cfg.cls || ''}">${formatCell(total[col], col, total, false)}</td>`;
+        }).join('') + '</tr>';
+        tbody.innerHTML += html;
+    }
+
+    // ── Format a single cell ───────────────────────
+    function formatCell(value, col, row, isLong) {
+        if (value === null || value === undefined || value === '') return '-';
+
+        // Links
+        if (col === 'Data Link') {
+            const url = firstUrl(String(value));
+            return url ? `<a href="${url}" target="_blank" class="paper-link">🔗 Data</a>` : '-';
+        }
+        if (col === 'Paper Link') {
+            const url = firstUrl(String(value));
+            if (url) return `<a href="${url}" target="_blank" class="paper-link">📄 Paper</a>`;
+            const q = encodeURIComponent(row?.dataset || '');
+            return q ? `<a href="https://scholar.google.com/scholar?q=${q}" target="_blank" class="paper-link">🔍 Search</a>` : '-';
+        }
+
+        // Boolean / anomaly
+        if (col.startsWith('anomaly')) {
+            const v = value === true || String(value).toLowerCase() === 'true';
+            return v ? '<span class="bool-yes">✓ Yes</span>' : '<span class="bool-no">✗ No</span>';
+        }
+
+        // Numbers: round floats for display
+        if (typeof value === 'number') {
+            return Number.isInteger(value) ? value : value.toFixed(1);
+        }
+
+        const str = String(value).trim();
+        if (!str || str === 'nan' || str === 'None') return '-';
+
+        // Long text → scrollable inner div
+        if (isLong && str.length > 120) {
+            const escaped = str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            return `<div class="cell-scroll">${escaped}</div>`;
+        }
+
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function firstUrl(str) {
+        const m = str.match(/https?:\/\/[^\s\n,]+/);
+        return m ? m[0] : null;
+    }
+
+    // ── Search ─────────────────────────────────────
+    document.getElementById('searchInput').addEventListener('input', e => {
+        const q = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll('#tableBody tr:not(.total-row)');
+        let visible = 0;
+        rows.forEach(r => {
+            const show = r.textContent.toLowerCase().includes(q);
+            r.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        updateCount(visible);
+    });
+
+    function updateCount(n) {
+        document.getElementById('rowCount').textContent = `${n} dataset${n !== 1 ? 's' : ''}`;
+    }
+
+    // ── View toggle ────────────────────────────────
+    function setView(mode) {
+        const table = document.getElementById('datasetsTable');
+        table.classList.toggle('compact', mode === 'compact');
+        document.getElementById('normalBtn').classList.toggle('active', mode === 'normal');
+        document.getElementById('compactBtn').classList.toggle('active', mode === 'compact');
+    }
+    </script>
+</body>
+</html>
