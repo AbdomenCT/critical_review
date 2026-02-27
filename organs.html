@@ -6,11 +6,90 @@
     <title>Organ Analysis - Abdomen CT Review</title>
     <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;600;700&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <style>
+        /* ── Table: fixed layout, scrollable container ── */
+        #orgTableWrap {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: 72vh;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        #organsTable {
+            table-layout: fixed;
+            width: max-content;
+            border-collapse: collapse;
+            font-size: 0.80rem;
+        }
+
+        #organsTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            padding: 0.55rem 0.5rem;
+            text-align: left;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.25;
+            border-right: 1px solid rgba(255,255,255,0.15);
+        }
+
+        #organsTable td {
+            padding: 0.45rem 0.5rem;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid #f0f0f0;
+            vertical-align: top;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.35;
+            overflow: hidden;
+        }
+
+        /* Fixed column widths */
+        .ocol-dataset   { width: 170px; min-width: 170px; font-weight: 600; color: var(--primary); position: sticky; left: 0; background: #fff; z-index: 5; }
+        .ocol-seg       { width: 80px;  min-width: 80px;  text-align: center; }
+        .ocol-new       { width: 80px;  min-width: 80px;  text-align: center; }
+        .ocol-abnorm    { width: 160px; min-width: 160px; }
+
+        #organsTable tbody tr:hover td { background: #f0f5fa; }
+        #organsTable tbody tr:hover .ocol-dataset { background: #e8f0f8; }
+        #organsTable tbody tr:nth-child(even) td { background: #fafbfc; }
+        #organsTable tbody tr:nth-child(even) .ocol-dataset { background: #f5f8fb; }
+        #organsTable tbody tr:nth-child(even):hover td { background: #f0f5fa; }
+
+        /* Inner scroll for long abnormality text */
+        .abn-cell {
+            max-height: 90px;
+            overflow-y: auto;
+            display: block;
+        }
+
+        /* ── Header group row (organ name spanning 3 cols) ── */
+        #organsTable thead tr.group-row th {
+            background: var(--secondary);
+            text-align: center;
+            font-size: 0.78rem;
+            padding: 0.3rem 0.25rem;
+        }
+        #organsTable thead tr.col-row th {
+            background: var(--primary);
+            font-size: 0.72rem;
+            text-align: center;
+        }
+
+        /* ── Tile improvements ── */
+        .organ-tile h3 { font-size: 1.1rem; }
+        .organ-stat-value { font-size: 1.1rem; }
+    </style>
 </head>
 <body>
     <header>
         <h1>Organ-Level Analysis</h1>
-        <p class="subtitle">Detailed organ segmentation data organized by organ</p>
+        <p class="subtitle">Detailed organ segmentation data organized by dataset</p>
     </header>
 
     <nav>
@@ -23,11 +102,11 @@
     </nav>
 
     <div class="container">
-        <!-- View Toggle -->
+
         <div class="card">
             <div class="organs-grid-toggle">
-                <button class="view-toggle-btn active" onclick="showTileView()">📊 Tile View</button>
-                <button class="view-toggle-btn" onclick="showTableView()">📋 Table View</button>
+                <button class="view-toggle-btn active" id="tileBtn"  onclick="showTileView()">📊 Tile View</button>
+                <button class="view-toggle-btn"        id="tableBtn" onclick="showTableView()">📋 Table View</button>
             </div>
         </div>
 
@@ -37,169 +116,163 @@
         </div>
 
         <!-- Table View -->
-        <div id="tableView" style="display: none;">
+        <div id="tableView" style="display:none;">
             <div class="card">
-                <h2>All Organ Data (Table Format)</h2>
-                <div class="table-container">
+                <h2>All Organ Data — Table Format</h2>
+                <div id="orgTableWrap">
                     <table id="organsTable">
-                        <thead>
-                            <tr id="tableHeader"></tr>
-                        </thead>
+                        <thead id="tableHead"></thead>
                         <tbody id="tableBody"></tbody>
                     </table>
                 </div>
             </div>
         </div>
+
     </div>
 
     <footer>
-        <p>Abdomen CT Studies Review Dataset Visualization</p>
+        <p>Abdomen CT Studies Review — Dataset Visualization</p>
     </footer>
 
     <script>
-        let allData = [];
-        let columns = [];
-        
-        // Organ name mapping
-        const organNames = {
-            'P': 'Pancreas',
-            'L': 'Liver',
-            'Sp': 'Spleen',
-            'St': 'Stomach',
-            'E': 'Esophagus',
-            'G': 'Gallbladder',
-            'K': 'Kidney',
-            'Ad': 'Adrenal Gland',
-            'D': 'Duodenum',
-            'I': 'Intestine',
-            'C': 'Colon',
-            'R': 'Rectum',
-            'Ao': 'Aorta',
-            'IVC': 'IVC',
-            'H': 'Hepatic Vessels',
-            'P&S': 'Portal & Splenic Veins',
-            'Ce': 'Celiac Trunk',
-            'M': 'Mesenteric Vessels',
-            'LN': 'Lymph Nodes',
-            'Le': 'Abdominal Lesion'
-        };
+    // ── Organ definitions — order matches xlsx columns ──
+    const ORGANS = [
+        { key: 'Pancreas',               label: 'Pancreas' },
+        { key: 'Liver',                  label: 'Liver' },
+        { key: 'Spleen',                 label: 'Spleen' },
+        { key: 'Stomach',                label: 'Stomach' },
+        { key: 'Esophagus',              label: 'Esophagus' },
+        { key: 'Gallbladder',            label: 'Gallbladder' },
+        { key: 'Kidney',                 label: 'Kidney' },
+        { key: 'Adrenal gland',          label: 'Adrenal Gland' },
+        { key: 'Duodenum',               label: 'Duodenum' },
+        { key: 'Intestine',              label: 'Intestine' },
+        { key: 'Colon',                  label: 'Colon' },
+        { key: 'Rectum',                 label: 'Rectum' },
+        { key: 'Aorta',                  label: 'Aorta' },
+        { key: 'IVC',                    label: 'IVC' },
+        { key: 'Hepatic Vessels',        label: 'Hepatic Vessels' },
+        { key: 'Portal and Splenic Veins', label: 'Portal & Splenic Veins' },
+        { key: 'Celiac Trunk',           label: 'Celiac Trunk' },
+        { key: 'Mesenteric Vessels',     label: 'Mesenteric Vessels' },
+        { key: 'Lymph Nodes',            label: 'Lymph Nodes' },
+        { key: 'Abdominal Lesion',       label: 'Abdominal Lesion' },
+    ];
 
-        // Load data
-        fetch('data.json')
-            .then(response => response.json())
-            .then(data => {
-                allData = data.organs || [];
-                columns = data.columns?.organs || Object.keys(allData[0] || {});
-                
-                renderTileView();
-                renderTableView();
-            })
-            .catch(error => console.error('Error loading data:', error));
+    let allData = [];
 
-        function parseOrganData(row) {
-            const organs = [];
-            const organCodes = Object.values(organNames);
-            
-            organCodes.forEach(code => {
-                const sKey = `${code} segmented`;
-                const newKey = `New CTs - ${code} segmented`;
-                const aKey = `${code} Abnormalities`;
-                
-                // Check if this organ has any data
-                const ctCount = row[sKey];
-                const newCt = row[newKey];
-                const abnormality = row[aKey];
-                
-                if (ctCount || newCt || abnormality) {
-                    organs.push({
-                        name: organNames[code],
-                        ctCount: ctCount || '-',
-                        newCt: newCt || '-',
-                        abnormality: abnormality || '-'
-                    });
-                }
-            });
-            
-            return organs;
-        }
+    fetch('data.json')
+        .then(r => r.json())
+        .then(data => {
+            allData = data.organs || [];
+            renderTileView();
+            renderTableView();
+        })
+        .catch(e => console.error('Error loading data:', e));
 
-        function renderTileView() {
-            const container = document.getElementById('organsContainer');
-            
-            const html = allData.map(row => {
-                const datasetName = row['dataset'] || 'Unknown Dataset';
-                const organs = parseOrganData(row);
-                
-                if (organs.length === 0) return '';
-                
-                return `
-                    <div class="card">
-                        <div class="dataset-name">${datasetName}</div>
-                        <div class="organs-container">
-                            ${organs.map(organ => `
-                                <div class="organ-tile">
-                                    <h3>${organ.name}</h3>
-                                    <div class="organ-stats">
-                                        <div class="organ-stat">
-                                            <div class="organ-stat-value">${organ.ctCount}</div>
-                                            <div class="organ-stat-label">CT Counts</div>
-                                        </div>
-                                        <div class="organ-stat">
-                                            <div class="organ-stat-value">${organ.newCt}</div>
-                                            <div class="organ-stat-label">New CTs</div>
-                                        </div>
-                                        <div class="organ-stat">
-                                            <div class="organ-stat-value">${organ.abnormality !== '-' ? '✓' : '–'}</div>
-                                            <div class="organ-stat-label">Abnormality</div>
-                                        </div>
-                                    </div>
-                                    ${organ.abnormality !== '-' ? `
-                                        <div class="organ-abnormality">
-                                            <div class="organ-abnormality-label">Abnormality Covered:</div>
-                                            <div class="organ-abnormality-text">${organ.abnormality}</div>
-                                        </div>
-                                    ` : ''}
+    // ── Helpers ──
+    function segKey(organ)   { return `${organ.key} segmented`; }
+    function newKey(organ)   { return `New CTs - ${organ.key} segmented`; }
+    function abnKey(organ)   { return `${organ.key} Abnormalities`; }
+    function hasData(row, o) { return !!(row[segKey(o)] || row[newKey(o)] || row[abnKey(o)]); }
+    function val(v)          { return (v && v !== '') ? v : '-'; }
+    function esc(s)          { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // ── Tile view ──
+    function renderTileView() {
+        const container = document.getElementById('organsContainer');
+        container.innerHTML = allData.map(row => {
+            const name = row['dataset'] || 'Unknown';
+            const activeOrgans = ORGANS.filter(o => hasData(row, o));
+            if (!activeOrgans.length) return '';
+
+            return `
+            <div class="card">
+                <div class="dataset-name">${esc(name)}</div>
+                <div class="organs-container">
+                    ${activeOrgans.map(o => {
+                        const ct  = val(row[segKey(o)]);
+                        const nct = val(row[newKey(o)]);
+                        const abn = val(row[abnKey(o)]);
+                        return `
+                        <div class="organ-tile">
+                            <h3>${o.label}</h3>
+                            <div class="organ-stats">
+                                <div class="organ-stat">
+                                    <div class="organ-stat-value">${esc(ct)}</div>
+                                    <div class="organ-stat-label">CT Count</div>
                                 </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                `;
+                                <div class="organ-stat">
+                                    <div class="organ-stat-value">${esc(nct)}</div>
+                                    <div class="organ-stat-label">New CTs</div>
+                                </div>
+                                <div class="organ-stat">
+                                    <div class="organ-stat-value">${abn !== '-' ? '✓' : '–'}</div>
+                                    <div class="organ-stat-label">Abnormality</div>
+                                </div>
+                            </div>
+                            ${abn !== '-' ? `
+                            <div class="organ-abnormality">
+                                <div class="organ-abnormality-label">Abnormality Covered:</div>
+                                <div class="organ-abnormality-text">${esc(abn)}</div>
+                            </div>` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    // ── Table view ──
+    function renderTableView() {
+        const thead = document.getElementById('tableHead');
+        const tbody = document.getElementById('tableBody');
+
+        // Two header rows: organ group + sub-columns
+        const groupRow = `<tr class="group-row">
+            <th class="ocol-dataset" rowspan="2">Dataset</th>
+            ${ORGANS.map(o => `<th colspan="3">${o.label}</th>`).join('')}
+        </tr>`;
+
+        const colRow = `<tr class="col-row">
+            ${ORGANS.map(() => `
+                <th class="ocol-seg">Seg.</th>
+                <th class="ocol-new">New CTs</th>
+                <th class="ocol-abnorm">Abnormalities</th>
+            `).join('')}
+        </tr>`;
+
+        thead.innerHTML = groupRow + colRow;
+
+        // Data rows
+        tbody.innerHTML = allData.map(row => {
+            const name = esc(row['dataset'] || '-');
+            const cells = ORGANS.map(o => {
+                const s = val(row[segKey(o)]);
+                const n = val(row[newKey(o)]);
+                const a = row[abnKey(o)] && row[abnKey(o)] !== '' ? row[abnKey(o)] : '';
+                const abnCell = a
+                    ? `<div class="abn-cell">${esc(a)}</div>`
+                    : '-';
+                return `<td class="ocol-seg">${esc(s)}</td><td class="ocol-new">${esc(n)}</td><td class="ocol-abnorm">${abnCell}</td>`;
             }).join('');
-            
-            container.innerHTML = html;
-        }
+            return `<tr><td class="ocol-dataset">${name}</td>${cells}</tr>`;
+        }).join('');
+    }
 
-        function renderTableView() {
-            const header = document.getElementById('tableHeader');
-            const tbody = document.getElementById('tableBody');
-            
-            // Render headers
-            header.innerHTML = columns.map(col => `<th>${col}</th>`).join('');
-            
-            // Render rows
-            tbody.innerHTML = allData.map(row => {
-                return '<tr>' + columns.map(col => {
-                    const value = row[col];
-                    return `<td>${value || '-'}</td>`;
-                }).join('') + '</tr>';
-            }).join('');
-        }
-
-        function showTileView() {
-            document.getElementById('tileView').style.display = 'block';
-            document.getElementById('tableView').style.display = 'none';
-            document.querySelectorAll('.view-toggle-btn').forEach((btn, i) => {
-                btn.classList.toggle('active', i === 0);
-            });
-        }
-
-        function showTableView() {
-            document.getElementById('tileView').style.display = 'none';
-            document.getElementById('tableView').style.display = 'block';
-            document.querySelectorAll('.view-toggle-btn').forEach((btn, i) => {
-                btn.classList.toggle('active', i === 1);
-            });
-        }
+    // ── Toggle ──
+    function showTileView() {
+        document.getElementById('tileView').style.display  = 'block';
+        document.getElementById('tableView').style.display = 'none';
+        document.getElementById('tileBtn').classList.add('active');
+        document.getElementById('tableBtn').classList.remove('active');
+    }
+    function showTableView() {
+        document.getElementById('tileView').style.display  = 'none';
+        document.getElementById('tableView').style.display = 'block';
+        document.getElementById('tableBtn').classList.add('active');
+        document.getElementById('tileBtn').classList.remove('active');
+    }
     </script>
 </body>
 </html>

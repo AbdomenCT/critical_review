@@ -10,8 +10,8 @@
 </head>
 <body>
     <header>
-        <h1>Abdomen CT Studies Review Dataset</h1>
-        <p class="subtitle">Comprehensive Analysis of Public Abdomen CT Datasets</p>
+        <h1>Abdomen CT Studies Review</h1>
+        <p class="subtitle">Comprehensive Analysis of Public Abdomen CT Datasets for AI Research</p>
     </header>
 
     <nav>
@@ -24,7 +24,8 @@
     </nav>
 
     <div class="container">
-        <!-- Stats Cards -->
+
+        <!-- Stats Cards: only verified numbers from data.json total -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-number" id="totalDatasets">-</div>
@@ -39,112 +40,149 @@
                 <div class="stat-label">Public CT Studies</div>
             </div>
             <div class="stat-card">
-                <div class="stat-number" id="avgCitations">-</div>
-                <div class="stat-label">Avg Citations</div>
+                <div class="stat-number" id="uniqueCTStudies">-</div>
+                <div class="stat-label">Unique New CTs</div>
             </div>
         </div>
 
         <!-- Year Chart -->
         <div class="card">
-            <h2>Dataset Publications by Year</h2>
+            <h2>Publications by Year</h2>
             <div class="chart-container">
                 <canvas id="yearChart"></canvas>
             </div>
         </div>
 
-        <!-- Organs Chart -->
+        <!-- Organ Coverage Chart: sourced from organs tab data -->
         <div class="card">
-            <h2>Top Annotated Organs</h2>
-            <div class="chart-container">
+            <h2>Organ Coverage Across Datasets</h2>
+            <p style="font-size:0.85rem;color:#666;margin-bottom:1rem;">
+                Number of datasets that include segmentation data for each organ,
+                derived from the Organ Analysis tab.
+            </p>
+            <div class="chart-container" style="height:480px;">
                 <canvas id="organsChart"></canvas>
             </div>
         </div>
+
     </div>
 
     <footer>
-        <p>Abdomen CT Studies Review Dataset Visualization</p>
-        <p style="margin-top: 0.5rem; font-size: 0.9rem; opacity: 0.7;">Interactive data exploration for medical imaging research</p>
+        <p>Abdomen CT Studies Review — Dataset Visualization</p>
+        <p style="margin-top:0.5rem;font-size:0.85rem;opacity:0.7;">Interactive data exploration for medical imaging research</p>
     </footer>
 
     <script>
-        // Load data and create charts
-        fetch('data.json')
-            .then(response => response.json())
-            .then(data => {
-                const datasets = data.datasets || [];
-                const total = data.total || {};
-                
-                // Update stats
-                document.getElementById('totalDatasets').textContent = datasets.length;
-                document.getElementById('totalCTStudies').textContent = 
-                    (total['number of CT studies'] || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-                document.getElementById('publicCTStudies').textContent = 
-                    (total['number of public CT studies'] || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-                
-                const avgCitations = Math.round(
-                    datasets.reduce((sum, d) => sum + (parseInt(d.Citations) || 0), 0) / datasets.length
-                );
-                document.getElementById('avgCitations').textContent = avgCitations;
+    const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-                // Year distribution chart
-                const yearCounts = {};
-                datasets.forEach(d => {
-                    const year = d['year of publication'];
-                    if (year) yearCounts[year] = (yearCounts[year] || 0) + 1;
-                });
+    const ORGAN_KEYS = [
+        'Pancreas','Liver','Spleen','Stomach','Esophagus','Gallbladder',
+        'Kidney','Adrenal gland','Duodenum','Intestine','Colon','Rectum',
+        'Aorta','IVC','Hepatic Vessels','Portal and Splenic Veins',
+        'Celiac Trunk','Mesenteric Vessels','Lymph Nodes','Abdominal Lesion'
+    ];
 
-                new Chart(document.getElementById('yearChart'), {
-                    type: 'bar',
-                    data: {
-                        labels: Object.keys(yearCounts).sort(),
-                        datasets: [{
-                            label: 'Datasets Published',
-                            data: Object.keys(yearCounts).sort().map(y => yearCounts[y]),
-                            backgroundColor: '#2c5f7e',
-                            borderRadius: 6
-                        }]
+    fetch('data.json')
+        .then(r => r.json())
+        .then(data => {
+            const datasets = data.datasets || [];
+            const total    = data.total    || {};
+            const organs   = data.organs   || [];
+
+            // ── Stats ──
+            document.getElementById('totalDatasets').textContent  = datasets.length;
+            document.getElementById('totalCTStudies').textContent = fmt(total['number of CT studies'] || 0);
+            document.getElementById('publicCTStudies').textContent= fmt(total['number of public CT studies'] || 0);
+            document.getElementById('uniqueCTStudies').textContent= fmt(total['# of new CTs (total)'] || 0);
+
+            // ── Year chart ──
+            const yearCounts = {};
+            datasets.forEach(d => {
+                const y = d['year of publication'];
+                if (y) yearCounts[y] = (yearCounts[y] || 0) + 1;
+            });
+            const sortedYears = Object.keys(yearCounts).map(Number).sort((a,b)=>a-b);
+
+            new Chart(document.getElementById('yearChart'), {
+                type: 'bar',
+                data: {
+                    labels: sortedYears,
+                    datasets: [{
+                        label: 'Datasets Published',
+                        data: sortedYears.map(y => yearCounts[y]),
+                        backgroundColor: '#2c5f7e',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.raw} dataset${ctx.raw !== 1 ? 's' : ''}`
+                            }
+                        }
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } }
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 },
+                            title: { display: true, text: 'Number of Datasets' }
+                        },
+                        x: { title: { display: true, text: 'Year of Publication' } }
                     }
-                });
+                }
+            });
 
-                // Organs chart
-                const organCounts = {};
-                datasets.forEach(d => {
-                    const organs = String(d['Annotated Organ Name'] || '').split(',');
-                    organs.forEach(organ => {
-                        const o = organ.trim();
-                        if (o && o !== '-') organCounts[o] = (organCounts[o] || 0) + 1;
-                    });
-                });
+            // ── Organ coverage chart — from organs tab data ──
+            const organCounts = ORGAN_KEYS.map(organ => ({
+                name: organ,
+                count: organs.filter(row => row[`${organ} segmented`] && row[`${organ} segmented`] !== '').length
+            })).sort((a, b) => b.count - a.count);
 
-                const topOrgans = Object.entries(organCounts)
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 10);
+            const palette = [
+                '#1a3a52','#2c5f7e','#3d7fa8','#4e9fd2','#d4af37',
+                '#e8c84e','#b8961f','#7c9eb2','#5a8a9e','#3d7490',
+                '#1f5a78','#c99a20','#a07810','#d4c060','#e8d070',
+                '#8ab0c8','#6090b0','#4070a0','#2050808','#6a8fa8'
+            ];
 
-                new Chart(document.getElementById('organsChart'), {
-                    type: 'bar',
-                    data: {
-                        labels: topOrgans.map(o => o[0]),
-                        datasets: [{
-                            label: 'Frequency',
-                            data: topOrgans.map(o => o[1]),
-                            backgroundColor: '#d4af37',
-                            borderRadius: 6
-                        }]
+            new Chart(document.getElementById('organsChart'), {
+                type: 'bar',
+                data: {
+                    labels: organCounts.map(o => o.name),
+                    datasets: [{
+                        label: 'Datasets with segmentation',
+                        data: organCounts.map(o => o.count),
+                        backgroundColor: organCounts.map((_, i) => palette[i % palette.length]),
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.raw} dataset${ctx.raw !== 1 ? 's' : ''}`
+                            }
+                        }
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        indexAxis: 'y',
-                        plugins: { legend: { display: false } }
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 },
+                            title: { display: true, text: 'Number of Datasets' }
+                        }
                     }
-                });
-            })
-            .catch(error => console.error('Error loading data:', error));
+                }
+            });
+        })
+        .catch(e => console.error('Error loading data:', e));
     </script>
 </body>
 </html>
